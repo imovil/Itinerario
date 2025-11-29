@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Itinerarios</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f0f4f8; color: #333; }
+        header { background: #007BFF; color: white; padding: 15px; text-align: center; font-size: 1.5em; }
+        .container { max-width: 700px; margin: 30px auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        label { display: block; margin-top: 15px; font-weight: bold; color: #007BFF; }
+        input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; }
+        button { margin-top: 20px; padding: 12px; background-color: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 1em; width: 100%; }
+        button:hover { background-color: #218838; }
+        .whatsapp-btn { background-color: #25D366; margin-top: 10px; }
+        .whatsapp-btn:hover { background-color: #1DA851; }
+        .result { margin-top: 25px; padding: 20px; background: #e9f7ef; border-radius: 8px; border-left: 5px solid #28a745; }
+        h3 { color: #007BFF; margin-bottom: 10px; }
+
+        @media (max-width: 600px) {
+            .container { margin: 10px; padding: 15px; }
+            header { font-size: 1.2em; padding: 10px; }
+            button { font-size: 0.9em; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <header>Generador de Itinerarios de Vuelo</header>
+    <div class="container">
+        <label for="salida">Fecha y hora de salida:</label>
+        <input type="datetime-local" id="salida">
+
+        <label for="llegada">Fecha y hora de llegada (vuelo de salida):</label>
+        <input type="datetime-local" id="llegada">
+
+        <label for="regreso">Fecha y hora de regreso:</label>
+        <input type="datetime-local" id="regreso">
+
+        <label for="llegadaRegreso">Fecha y hora de llegada (vuelo de regreso):</label>
+        <input type="datetime-local" id="llegadaRegreso">
+
+        <label for="trafico">Tiempo de tráfico (minutos):</label>
+        <input type="number" id="trafico" value="45" min="45" max="60">
+
+        <button onclick="generarItinerario()">Generar Itinerario</button>
+        <button class="whatsapp-btn" onclick="compartirWhatsApp()">Compartir por WhatsApp</button>
+
+        <div class="result" id="resultado"></div>
+    </div>
+
+    <script>
+        let textoItinerario = '';
+
+        function generarItinerario() {
+            const salida = new Date(document.getElementById('salida').value);
+            const llegada = new Date(document.getElementById('llegada').value);
+            const regreso = new Date(document.getElementById('regreso').value);
+            const llegadaRegreso = new Date(document.getElementById('llegadaRegreso').value);
+            const trafico = parseInt(document.getElementById('trafico').value);
+
+            if (!salida || !llegada || !regreso || !llegadaRegreso) {
+                document.getElementById('resultado').innerHTML = '<p style="color:red;">Por favor ingresa todas las fechas.</p>';
+                return;
+            }
+
+            const opciones = { hour: '2-digit', minute: '2-digit' };
+
+            const llegadaAeropuertoSalida = new Date(salida.getTime() - (3 * 60 * 60 * 1000));
+            const salidaCasaSalida = new Date(llegadaAeropuertoSalida.getTime() - (trafico * 60 * 1000));
+            const despertarSalida = new Date(salidaCasaSalida.getTime() - (55 * 60 * 1000));
+
+            const llegadaAeropuertoRegreso = new Date(regreso.getTime() - (3 * 60 * 60 * 1000));
+            const salidaCasaRegreso = new Date(llegadaAeropuertoRegreso.getTime() - (trafico * 60 * 1000));
+            const despertarRegreso = new Date(salidaCasaRegreso.getTime() - (55 * 60 * 1000));
+
+            const duracionSalidaMs = llegada.getTime() - salida.getTime();
+            const duracionRegresoMs = llegadaRegreso.getTime() - regreso.getTime();
+            const duracionSalidaH = Math.floor(duracionSalidaMs / (1000 * 60 * 60));
+            const duracionSalidaM = Math.floor((duracionSalidaMs % (1000 * 60 * 60)) / (1000 * 60));
+            const duracionRegresoH = Math.floor(duracionRegresoMs / (1000 * 60 * 60));
+            const duracionRegresoM = Math.floor((duracionRegresoMs % (1000 * 60 * 60)) / (1000 * 60));
+
+            textoItinerario = `Itinerario salida:
+Despertar: ${despertarSalida.toLocaleTimeString([], opciones)}
+Salir: ${salidaCasaSalida.toLocaleTimeString([], opciones)}
+Llegada aeropuerto: ${llegadaAeropuertoSalida.toLocaleTimeString([], opciones)}
+Tiempo libre: ${llegadaAeropuertoSalida.toLocaleTimeString([], opciones)} - ${salida.toLocaleTimeString([], opciones)}
+Vuelo: ${salida.toLocaleTimeString([], opciones)} - ${llegada.toLocaleTimeString([], opciones)} (Duración: ${duracionSalidaH}h ${duracionSalidaM}m)
+
+Itinerario regreso:
+Despertar: ${despertarRegreso.toLocaleTimeString([], opciones)}
+Salir: ${salidaCasaRegreso.toLocaleTimeString([], opciones)}
+Llegada aeropuerto: ${llegadaAeropuertoRegreso.toLocaleTimeString([], opciones)}
+Tiempo libre: ${llegadaAeropuertoRegreso.toLocaleTimeString([], opciones)} - ${regreso.toLocaleTimeString([], opciones)}
+Vuelo: ${regreso.toLocaleTimeString([], opciones)} - ${llegadaRegreso.toLocaleTimeString([], opciones)} (Duración: ${duracionRegresoH}h ${duracionRegresoM}m)`;
+
+            let html = `<h3>Itinerario para vuelo de salida</h3>
+                        <p><strong>Despertar:</strong> ${despertarSalida.toLocaleTimeString([], opciones)}</p>
+                        <p><strong>Salir de casa:</strong> ${salidaCasaSalida.toLocaleTimeString([], opciones)}</p>
+                        <p><strong>Llegada al aeropuerto:</strong> ${llegadaAeropuertoSalida.toLocaleTimeString([], opciones)}</p>
+                        <p><strong>Tiempo libre en aeropuerto:</strong> ${llegadaAeropuertoSalida.toLocaleTimeString([], opciones)} - ${salida.toLocaleTimeString([], opciones)}</p>
+                        <p><strong>Hora del vuelo:</strong> ${salida.toLocaleTimeString([], opciones)} - ${llegada.toLocaleTimeString([], opciones)} (Duración: ${duracionSalidaH}h ${duracionSalidaM}m)</p>`;
+
+            html += `<h3>Itinerario para vuelo de regreso</h3>
+                        <p><strong>Despertar:</strong> ${despertarRegreso.toLocaleTimeString([], opciones)}</p>
+                        <p><strong>Salir de casa:</strong> ${salidaCasaRegreso.toLocaleTimeString([], opciones)}</p>
+                        <p><strong>Llegada al aeropuerto:</strong> ${llegadaAeropuertoRegreso.toLocaleTimeString([], opciones)}</p>
+                        <p><strong>Tiempo libre en aeropuerto:</strong> ${llegadaAeropuertoRegreso.toLocaleTimeString([], opciones)} - ${regreso.toLocaleTimeString([], opciones)}</p>
+                        <p><strong>Hora del vuelo:</strong> ${regreso.toLocaleTimeString([], opciones)} - ${llegadaRegreso.toLocaleTimeString([], opciones)} (Duración: ${duracionRegresoH}h ${duracionRegresoM}m)</p>`;
+
+            document.getElementById('resultado').innerHTML = html;
+        }
+
+        function compartirWhatsApp() {
+            if (!textoItinerario) {
+                alert('Primero genera el itinerario.');
+                return;
+            }
+            const url = `https://wa.me/?text=${encodeURIComponent(textoItinerario)}`;
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+</html>
